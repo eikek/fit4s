@@ -6,6 +6,7 @@ import scala.Tuple.Concat
 import scala.deriving.Mirror
 
 import fit4s.core.data.Timespan
+import fit4s.profile.DeveloperDataIdMsg
 import fit4s.profile.LapMsg
 import fit4s.profile.LengthMsg
 import fit4s.profile.MesgNumType
@@ -14,6 +15,8 @@ import fit4s.profile.ProfileEnum
 import fit4s.profile.SegmentLapMsg
 import fit4s.profile.SessionMsg
 import fit4s.profile.SplitMsg
+
+import scodec.bits.ByteVector
 
 trait MessageReader[A]:
   def read(fit: FitMessage): Either[String, Option[A]]
@@ -228,7 +231,15 @@ object MessageReader:
       product(a, b).read(fit).map(_.map(_ *: _))
 
   given MessageReader[fit4s.codec.DeveloperDataId] =
-    MessageReader.instance(m => fit4s.codec.DeveloperDataId.read(m))
+    MessageReader.forMsg(DeveloperDataIdMsg) { m =>
+      (
+        field(m.developerDataIndex).as[Int] ::
+          field(m.applicationId).as[ByteVector] ::
+          field(m.applicationVersion).as[Long] ::
+          field(m.developerId).as[ByteVector].option ::
+          field(m.manufacturerId).as[Int].option.tuple
+      ).as[fit4s.codec.DeveloperDataId]
+    }
 
   extension (self: MessageReader[FieldValue])
     def as[R: FieldReader]: MessageReader[R] =
