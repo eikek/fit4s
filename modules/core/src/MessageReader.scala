@@ -227,6 +227,9 @@ object MessageReader:
     def read(fit: FitMessage): Either[String, Option[A *: B]] =
       product(a, b).read(fit).map(_.map(_ *: _))
 
+  given MessageReader[fit4s.codec.DeveloperDataId] =
+    MessageReader.instance(m => fit4s.codec.DeveloperDataId.read(m))
+
   extension (self: MessageReader[FieldValue])
     def as[R: FieldReader]: MessageReader[R] =
       self.emap(_.as[R])
